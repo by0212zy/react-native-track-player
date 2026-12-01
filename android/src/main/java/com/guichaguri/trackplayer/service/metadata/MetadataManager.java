@@ -299,9 +299,7 @@ public class MetadataManager {
         List<Integer> compact = new ArrayList<>();
         builder.mActions.clear();
 
-        // MusicFree-style 5-button layout: [Favorite][Previous][Play/Pause][Next][Lyric]
-        // The custom buttons (favorite/lyric) use id 0 so they never enter the compact 3-key view.
-        addAction(favoriteAction, 0, compact);
+        // 3-button layout: [Previous][Play/Pause][Next]
         addAction(previousAction, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS, compact);
 
         if(playing) {
@@ -311,7 +309,6 @@ public class MetadataManager {
         }
 
         addAction(nextAction, PlaybackStateCompat.ACTION_SKIP_TO_NEXT, compact);
-        addAction(lyricAction, 0, compact);
 
         // Prevent the media style from being used in older Huawei devices that don't support custom styles
         if(!Build.MANUFACTURER.toLowerCase().contains("huawei") || Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
