@@ -67,6 +67,9 @@ public class MetadataManager {
     private Bitmap prevArtResource = null;
 
     private Action previousAction, rewindAction, playAction, pauseAction, stopAction, forwardAction, nextAction;
+    // MusicFree-style custom notification buttons: favorite (like) and lyric
+    private Action favoriteAction, lyricAction;
+    private boolean favoriteActive = false;
 
     @SuppressLint("UnspecifiedImmutableFlag")
     public MetadataManager(MusicService service, MusicManager manager) {
@@ -99,7 +102,7 @@ public class MetadataManager {
 
         builder.setContentIntent(PendingIntent.getActivity(context, 0, openApp, PendingIntent.FLAG_CANCEL_CURRENT));
 
-        builder.setSmallIcon(R.drawable.play);
+        builder.setSmallIcon(R.drawable.ic_notification);
         builder.setCategory(NotificationCompat.CATEGORY_TRANSPORT);
 
         // Stops the playback when the notification is swiped away
@@ -125,6 +128,13 @@ public class MetadataManager {
         actions = 0;
         compactActions = 0;
 
+        // MusicFree-style custom buttons (favorite / lyric) always available on the notification.
+        favoriteAction = createBroadcastAction(
+                favoriteActive ? R.drawable.ic_notification_favorite_filled : R.drawable.ic_notification_favorite,
+                "Favorite", Utils.NOTIFICATION_ACTION_LIKE);
+        lyricAction = createBroadcastAction(R.drawable.ic_notification_lyric,
+                "Lyric", Utils.NOTIFICATION_ACTION_LYRIC);
+
         if(capabilities != null) {
             // Create the actions mask
             for(int cap : capabilities) actions |= cap;
@@ -132,22 +142,22 @@ public class MetadataManager {
             // If there is no notification capabilities defined, we'll show all capabilities available
             if(notification == null) notification = capabilities;
 
-            // Initialize all actions based on the options
-
+            // Initialize all actions based on the options.
+            // Default icons are the MusicFree lucide-style vector drawables bundled in this library.
             previousAction = createAction(notification, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS, "Previous",
-                    getIcon(options, "previousIcon", R.drawable.previous));
+                    getIcon(options, "previousIcon", R.drawable.ic_notification_previous));
             rewindAction = createAction(notification, PlaybackStateCompat.ACTION_REWIND, "Rewind",
                     getIcon(options, "rewindIcon", R.drawable.rewind));
             playAction = createAction(notification, PlaybackStateCompat.ACTION_PLAY, "Play",
-                    getIcon(options, "playIcon", R.drawable.play));
+                    getIcon(options, "playIcon", R.drawable.ic_notification_play));
             pauseAction = createAction(notification, PlaybackStateCompat.ACTION_PAUSE, "Pause",
-                    getIcon(options, "pauseIcon", R.drawable.pause));
+                    getIcon(options, "pauseIcon", R.drawable.ic_notification_pause));
             stopAction = createAction(notification, PlaybackStateCompat.ACTION_STOP, "Stop",
                     getIcon(options, "stopIcon", R.drawable.stop));
             forwardAction = createAction(notification, PlaybackStateCompat.ACTION_FAST_FORWARD, "Forward",
                     getIcon(options, "forwardIcon", R.drawable.forward));
             nextAction = createAction(notification, PlaybackStateCompat.ACTION_SKIP_TO_NEXT, "Next",
-                    getIcon(options, "nextIcon", R.drawable.next));
+                    getIcon(options, "nextIcon", R.drawable.ic_notification_next));
 
             // Update the action mask for the compact view
             if(compact != null) {
@@ -158,8 +168,8 @@ public class MetadataManager {
         // Update the color
         builder.setColor(Utils.getInt(options, "color", NotificationCompat.COLOR_DEFAULT));
 
-        // Update the icon
-        builder.setSmallIcon(getIcon(options, "icon", R.drawable.play));
+        // Update the icon (MusicFree style monochrome notification icon)
+        builder.setSmallIcon(getIcon(options, "icon", R.drawable.ic_notification));
 
         // Update the jump interval
         forwardJumpInterval = Utils.getInt(options, "forwardJumpInterval", 15);
@@ -289,10 +299,10 @@ public class MetadataManager {
         List<Integer> compact = new ArrayList<>();
         builder.mActions.clear();
 
-        // Adds the media buttons to the notification
-
+        // MusicFree-style 5-button layout: [Favorite][Previous][Play/Pause][Next][Lyric]
+        // The custom buttons (favorite/lyric) use id 0 so they never enter the compact 3-key view.
+        addAction(favoriteAction, 0, compact);
         addAction(previousAction, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS, compact);
-        addAction(rewindAction, PlaybackStateCompat.ACTION_REWIND, compact);
 
         if(playing) {
             addAction(pauseAction, PlaybackStateCompat.ACTION_PAUSE, compact);
@@ -300,23 +310,16 @@ public class MetadataManager {
             addAction(playAction, PlaybackStateCompat.ACTION_PLAY, compact);
         }
 
-        addAction(stopAction, PlaybackStateCompat.ACTION_STOP, compact);
-        addAction(forwardAction, PlaybackStateCompat.ACTION_FAST_FORWARD, compact);
         addAction(nextAction, PlaybackStateCompat.ACTION_SKIP_TO_NEXT, compact);
+        addAction(lyricAction, 0, compact);
 
         // Prevent the media style from being used in older Huawei devices that don't support custom styles
         if(!Build.MANUFACTURER.toLowerCase().contains("huawei") || Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
 
             MediaStyle style = new MediaStyle();
 
-            if(playing) {
-                style.setShowCancelButton(false);
-            } else {
-                // Shows the cancel button on pre-lollipop versions due to a bug
-                style.setShowCancelButton(true);
-                style.setCancelButtonIntent(MediaButtonReceiver.buildMediaButtonPendingIntent(service,
-                        PlaybackStateCompat.ACTION_STOP));
-            }
+            // MusicFree style: never show the cancel (X) button; swiping the notification stops playback.
+            style.setShowCancelButton(false);
 
             // Links the media session
             style.setMediaSession(session.getSessionToken());
@@ -401,6 +404,32 @@ public class MetadataManager {
         if(!caps.contains((int)action)) return null;
 
         return new Action(icon, title, MediaButtonReceiver.buildMediaButtonPendingIntent(service, action));
+    }
+
+    /** Creates a notification action that broadcasts a custom intent back to MusicService. */
+    @SuppressLint("UnspecifiedImmutableFlag")
+    private Action createBroadcastAction(int icon, String title, String action) {
+        Intent intent = new Intent(action);
+        intent.setClass(service, MusicService.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pendingIntent = PendingIntent.getService(service, action.hashCode(), intent, flags);
+        return new Action(icon, title, pendingIntent);
+    }
+
+    /** Updates the favorite button icon state, called from JS. */
+    public void setFavoriteActive(boolean active) {
+        if (favoriteActive == active) return;
+        favoriteActive = active;
+        favoriteAction = createBroadcastAction(
+                active ? R.drawable.ic_notification_favorite_filled : R.drawable.ic_notification_favorite,
+                "Favorite", Utils.NOTIFICATION_ACTION_LIKE);
+        // Rebuild the action list so the new icon takes effect, then refresh the notification.
+        boolean playing = manager.getPlayback() != null && Utils.isPlaying(manager.getPlayback().getState());
+        updatePlayback(playing);
+        updateNotification();
     }
 
     @SuppressLint("RestrictedApi")

@@ -76,6 +76,10 @@ public class MusicBinder extends Binder {
         return manager.getMetadata().getRatingType();
     }
 
+    public void setFavoriteActive(boolean active) {
+        manager.getMetadata().setFavoriteActive(active);
+    }
+
     public void destroy() {
         service.destroy();
         service.stopSelf();

@@ -216,6 +216,12 @@ public class MusicModule extends ReactContextBaseJavaModule implements ServiceCo
         });
     }
 
+    /** MusicFree-style notification favorite button state. */
+    @ReactMethod
+    public void setFavoriteActive(boolean active) {
+        waitForConnection(() -> binder.setFavoriteActive(active));
+    }
+
     @ReactMethod
     public void add(ReadableArray tracks, final Integer insertBeforeIndex, final Promise callback) {
         final ArrayList bundleList = Arguments.toList(tracks);

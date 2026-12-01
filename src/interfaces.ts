@@ -178,6 +178,7 @@ export enum Event {
   RemoteLike = 'remote-like',
   RemoteDislike = 'remote-dislike',
   RemoteBookmark = 'remote-bookmark',
+  RemoteLyric = 'remote-lyric',
 }
 
 export enum TrackType {

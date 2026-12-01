@@ -24,8 +24,12 @@ public class Utils {
 
     public static final String EVENT_INTENT = "com.guichaguri.trackplayer.event";
     public static final String CONNECT_INTENT = "com.guichaguri.trackplayer.connect";
-    public static final String NOTIFICATION_CHANNEL = "com.guichaguri.trackplayer";
+    public static final String NOTIFICATION_CHANNEL = "com.guichaguri.trackplayer.playing";
     public static final String LOG = "RNTrackPlayer";
+
+    // MusicFree-style notification custom button broadcast actions
+    public static final String NOTIFICATION_ACTION_LIKE = "com.guichaguri.trackplayer.NOTIFICATION_LIKE";
+    public static final String NOTIFICATION_ACTION_LYRIC = "com.guichaguri.trackplayer.NOTIFICATION_LYRIC";
 
     public static Runnable toRunnable(Promise promise) {
         return () -> promise.resolve(null);
@@ -170,8 +174,8 @@ public class Utils {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 Utils.NOTIFICATION_CHANNEL,
-                "MusicService",
-                NotificationManager.IMPORTANCE_DEFAULT
+                "正在播放",
+                NotificationManager.IMPORTANCE_HIGH
             );
             channel.setShowBadge(false);
             channel.setSound(null, null);

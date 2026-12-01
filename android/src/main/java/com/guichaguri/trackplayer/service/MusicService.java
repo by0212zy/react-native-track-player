@@ -94,6 +94,15 @@ public class MusicService extends HeadlessJsTaskService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // MusicFree-style notification custom buttons
+        if(intent != null && Utils.NOTIFICATION_ACTION_LIKE.equals(intent.getAction())) {
+            emit("remote-like", null);
+            return START_NOT_STICKY;
+        }
+        if(intent != null && Utils.NOTIFICATION_ACTION_LYRIC.equals(intent.getAction())) {
+            emit("remote-lyric", null);
+            return START_NOT_STICKY;
+        }
         if(intent != null && Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())) {
             // Check if the app is on background, then starts a foreground service and then ends it right after
             onStartForeground();

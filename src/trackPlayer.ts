@@ -125,6 +125,11 @@ async function updateOptions(options: MetadataOptions = {}): Promise<void> {
   return TrackPlayer.updateOptions(options)
 }
 
+/** MusicFree-style notification favorite button state. */
+async function setFavoriteActive(active: boolean): Promise<void> {
+  return TrackPlayer.setFavoriteActive(active)
+}
+
 async function updateMetadataForTrack(trackIndex: number, metadata: TrackMetadataBase): Promise<void> {
   if (!isSetupedPlayer) return Promise.resolve()
   // Clone the object before modifying it
@@ -279,6 +284,7 @@ export default {
 
   // MARK: - Control Center / Notifications API
   updateOptions,
+  setFavoriteActive,
   updateMetadataForTrack,
   clearNowPlayingMetadata,
   updateNowPlayingMetadata,
