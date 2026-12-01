@@ -15,6 +15,7 @@ import android.content.IntentFilter;
 import android.media.AudioManager;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiManager.WifiLock;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
@@ -188,7 +189,13 @@ public class MusicManager {
 
             if(!receivingNoisyEvents) {
                 receivingNoisyEvents = true;
-                service.registerReceiver(noisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+                IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // 系统广播，targetSdk 33+ 必须显式声明导出标志
+                    service.registerReceiver(noisyReceiver, noisyFilter, Context.RECEIVER_EXPORTED);
+                } else {
+                    service.registerReceiver(noisyReceiver, noisyFilter);
+                }
             }
 
             if(!wakeLock.isHeld()) wakeLock.acquire();

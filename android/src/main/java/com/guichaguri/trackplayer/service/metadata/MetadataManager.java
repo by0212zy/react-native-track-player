@@ -100,7 +100,11 @@ public class MetadataManager {
         openApp.setAction(Intent.ACTION_VIEW);
         openApp.setData(Uri.parse("trackplayer://notification.click"));
 
-        builder.setContentIntent(PendingIntent.getActivity(context, 0, openApp, PendingIntent.FLAG_CANCEL_CURRENT));
+        int contentFlags = PendingIntent.FLAG_CANCEL_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            contentFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        builder.setContentIntent(PendingIntent.getActivity(context, 0, openApp, contentFlags));
 
         builder.setSmallIcon(R.drawable.ic_notification);
         builder.setCategory(NotificationCompat.CATEGORY_TRANSPORT);
